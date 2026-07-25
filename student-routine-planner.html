@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day Board — Student Routine Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=Work+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink-navy:#1B2A44;
+    --ink-navy-deep:#131E32;
+    --paper:#FBF6EC;
+    --paper-dim:#F1EADA;
+    --line:#D9CFB8;
+    --text:#22304A;
+    --text-soft:#5B6B85;
+    --gold:#D9A441;
+    --gold-deep:#B8811F;
+    --teal:#3E8E7E;
+    --teal-deep:#2C6A5D;
+    --alert:#C1443C;
+    --alert-deep:#9C332C;
+    --shadow: 0 10px 30px rgba(19,30,50,0.18);
+    --radius: 14px;
+  }
+
+  *{box-sizing:border-box;}
+
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(217,164,65,0.08), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(62,142,126,0.10), transparent 45%),
+      var(--ink-navy);
+    font-family:'Work Sans', sans-serif;
+    color:var(--text);
+    padding: 40px 20px 80px;
+  }
+
+  .brand{
+    max-width:900px;
+    margin: 0 auto 28px;
+    text-align:center;
+    color:var(--paper);
+  }
+  .brand .eyebrow{
+    font-family:'Space Mono', monospace;
+    letter-spacing:0.28em;
+    text-transform:uppercase;
+    font-size:11px;
+    color:var(--gold);
+    margin-bottom:10px;
+  }
+  .brand h1{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:clamp(34px, 5vw, 52px);
+    margin:0 0 8px;
+    letter-spacing:-0.01em;
+  }
+  .brand p{
+    font-size:15px;
+    color:#B8C2D6;
+    margin:0;
+    font-weight:400;
+  }
+
+  /* ===== Planner board (spiral notebook) ===== */
+  .planner{
+    max-width:900px;
+    margin: 0 auto;
+    background:var(--paper);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    position:relative;
+    padding: 34px clamp(20px, 5vw, 48px) 40px 64px;
+    overflow:hidden;
+  }
+  .planner::before{
+    content:"";
+    position:absolute;
+    left:0; top:0; bottom:0;
+    width:36px;
+    background: linear-gradient(180deg, var(--ink-navy-deep), var(--ink-navy));
+  }
+  .spiral-holes{
+    position:absolute;
+    left:11px; top:22px; bottom:22px;
+    width:14px;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    z-index:2;
+  }
+  .spiral-holes span{
+    width:14px; height:14px;
+    border-radius:50%;
+    background: var(--ink-navy);
+    box-shadow: inset 0 2px 3px rgba(0,0,0,0.55), 0 1px 0 rgba(255,255,255,0.06);
+  }
+
+  /* ===== Tabs (like planner dividers) ===== */
+  .tabs{
+    display:flex;
+    gap:10px;
+    margin-bottom:26px;
+    flex-wrap:wrap;
+  }
+  .tab-btn{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:16px;
+    padding:12px 22px 11px;
+    border:none;
+    border-radius: 10px 10px 0 0;
+    cursor:pointer;
+    background: var(--paper-dim);
+    color: var(--text-soft);
+    position:relative;
+    transition: all 0.2s ease;
+    border-bottom: 3px solid transparent;
+  }
+  .tab-btn:hover{ color:var(--text); }
+  .tab-btn.active[data-tab="academic"]{
+    background: var(--paper);
+    color: var(--gold-deep);
+    border-bottom: 3px solid var(--gold);
+  }
+  .tab-btn.active[data-tab="activity"]{
+    background: var(--paper);
+    color: var(--teal-deep);
+    border-bottom: 3px solid var(--teal);
+  }
+  .tab-btn .dot{
+    display:inline-block;
+    width:7px; height:7px;
+    border-radius:50%;
+    margin-right:8px;
+    vertical-align:middle;
+  }
+  .tab-btn[data-tab="academic"] .dot{ background:var(--gold); }
+  .tab-btn[data-tab="activity"] .dot{ background:var(--teal); }
+
+  .panel{ display:none; }
+  .panel.active{ display:block; animation: fadeIn 0.35s ease; }
+  @keyframes fadeIn{ from{ opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+
+  .panel-head{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    margin-bottom:18px;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .panel-head h2{
+    font-family:'Fraunces', serif;
+    font-size:22px;
+    margin:0;
+  }
+  .panel-head .count{
+    font-family:'Space Mono', monospace;
+    font-size:12px;
+    color:var(--text-soft);
+  }
+
+  /* ===== Task list ===== */
+  .task-list{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    margin-bottom:26px;
+    min-height: 40px;
+  }
+
+  .task-card{
+    display:flex;
+    align-items:flex-start;
+    gap:14px;
+    background:#fff;
+    border-radius:10px;
+    padding:14px 16px;
+    border-left:5px solid var(--gold);
+    box-shadow: 0 2px 8px rgba(34,48,74,0.06);
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+  }
+  .task-card:hover{ box-shadow: 0 6px 16px rgba(34,48,74,0.12); transform: translateY(-1px); }
+  .panel[data-panel="activity"] .task-card{ border-left-color: var(--teal); }
+
+  .task-card.completed{ opacity:0.6; }
+  .task-card.completed .task-title{ text-decoration: line-through; text-decoration-color: var(--text-soft); }
+
+  .check-wrap{
+    position:relative;
+    flex-shrink:0;
+    margin-top:2px;
+  }
+  .check-wrap input[type="checkbox"]{
+    appearance:none;
+    -webkit-appearance:none;
+    width:22px; height:22px;
+    border-radius:50%;
+    border:2px solid var(--gold);
+    cursor:pointer;
+    display:grid;
+    place-content:center;
+    transition: all 0.15s ease;
+  }
+  .panel[data-panel="activity"] .check-wrap input[type="checkbox"]{ border-color:var(--teal); }
+  .check-wrap input[type="checkbox"]::before{
+    content:"✓";
+    font-size:13px;
+    color:#fff;
+    transform: scale(0);
+    transition: transform 0.18s ease;
+  }
+  .check-wrap input[type="checkbox"]:checked{ background:var(--gold); }
+  .panel[data-panel="activity"] .check-wrap input[type="checkbox"]:checked{ background:var(--teal); }
+  .check-wrap input[type="checkbox"]:checked::before{ transform: scale(1); }
+
+  .task-body{ flex:1; min-width:0; }
+  .task-top{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-bottom:3px;
+  }
+  .task-time{
+    font-family:'Space Mono', monospace;
+    font-size:12px;
+    background: var(--paper-dim);
+    color:var(--text);
+    padding:3px 8px;
+    border-radius:6px;
+    letter-spacing:0.02em;
+  }
+  .task-title{
+    font-weight:600;
+    font-size:15.5px;
+  }
+  .bell-flag{
+    font-size:13px;
+    opacity:0.75;
+  }
+  .task-notes{
+    font-size:13px;
+    color:var(--text-soft);
+    margin-top:2px;
+    line-height:1.4;
+  }
+
+  .task-actions{
+    display:flex;
+    gap:6px;
+    flex-shrink:0;
+  }
+  .icon-btn{
+    border:none;
+    background:transparent;
+    cursor:pointer;
+    width:30px; height:30px;
+    border-radius:7px;
+    display:grid;
+    place-content:center;
+    font-size:14px;
+    color:var(--text-soft);
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .icon-btn:hover{ background: var(--paper-dim); color:var(--text); }
+  .icon-btn.delete:hover{ background:#FBE7E5; color:var(--alert-deep); }
+
+  .empty-state{
+    text-align:center;
+    padding: 30px 16px;
+    color:var(--text-soft);
+    font-size:14px;
+    border: 1.5px dashed var(--line);
+    border-radius:10px;
+  }
+  .empty-state strong{ display:block; color:var(--text); font-family:'Fraunces', serif; font-size:16px; margin-bottom:4px; font-weight:600;}
+
+  /* inline edit mode */
+  .task-card.editing .task-body{ display:none; }
+  .edit-form{
+    display:none;
+    flex:1;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .task-card.editing .edit-form{ display:flex; }
+  .edit-form input[type="text"]{
+    flex:1; min-width:120px;
+  }
+
+  /* ===== Add task form ===== */
+  .add-form{
+    background: var(--paper-dim);
+    border-radius:12px;
+    padding:18px 18px 16px;
+    border:1px solid var(--line);
+  }
+  .add-form-title{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:15px;
+    margin:0 0 12px;
+    color:var(--text);
+  }
+  .form-grid{
+    display:grid;
+    grid-template-columns: 120px 1.4fr 1.6fr;
+    gap:10px;
+    margin-bottom:10px;
+  }
+  @media (max-width: 620px){
+    .form-grid{ grid-template-columns: 1fr; }
+  }
+  label.field-label{
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    color:var(--text-soft);
+    display:block;
+    margin-bottom:4px;
+    font-weight:600;
+  }
+  input[type="text"], input[type="time"]{
+    width:100%;
+    padding:9px 11px;
+    border-radius:8px;
+    border:1.5px solid var(--line);
+    background:#fff;
+    font-family:'Work Sans', sans-serif;
+    font-size:14px;
+    color:var(--text);
+    outline:none;
+    transition: border-color 0.15s ease;
+  }
+  input[type="text"]:focus, input[type="time"]:focus{
+    border-color: var(--gold);
+  }
+  .panel[data-panel="activity"] input[type="text"]:focus,
+  .panel[data-panel="activity"] input[type="time"]:focus{
+    border-color: var(--teal);
+  }
+
+  .form-row-bottom{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:12px;
+  }
+  .reminder-toggle{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:13px;
+    color:var(--text-soft);
+    cursor:pointer;
+    user-select:none;
+  }
+  .reminder-toggle input{ accent-color: var(--gold); width:16px; height:16px; cursor:pointer;}
+  .panel[data-panel="activity"] .reminder-toggle input{ accent-color: var(--teal); }
+
+  .submit-btn{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:14.5px;
+    padding:11px 26px;
+    border:none;
+    border-radius:9px;
+    cursor:pointer;
+    color:#fff;
+    background: linear-gradient(135deg, var(--gold), var(--gold-deep));
+    box-shadow: 0 6px 14px rgba(184,129,31,0.35);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .panel[data-panel="activity"] .submit-btn{
+    background: linear-gradient(135deg, var(--teal), var(--teal-deep));
+    box-shadow: 0 6px 14px rgba(44,106,93,0.35);
+  }
+  .submit-btn:hover{ transform: translateY(-1px); box-shadow: 0 8px 18px rgba(0,0,0,0.22); }
+  .submit-btn:active{ transform: translateY(0); }
+
+  .save-btn{
+    background: linear-gradient(135deg, var(--teal), var(--teal-deep));
+    color:#fff; border:none; border-radius:7px; padding:7px 14px;
+    font-family:'Work Sans',sans-serif; font-weight:600; font-size:12.5px; cursor:pointer;
+  }
+  .cancel-btn{
+    background:transparent; border:1.5px solid var(--line); color:var(--text-soft);
+    border-radius:7px; padding:6px 13px; font-size:12.5px; cursor:pointer; font-family:'Work Sans',sans-serif;
+  }
+
+  /* ===== Toasts (reminder alerts) ===== */
+  #toast-stack{
+    position:fixed;
+    top:22px; right:22px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    z-index:999;
+  }
+  .toast{
+    background: var(--ink-navy-deep);
+    color:#fff;
+    padding:14px 16px;
+    border-radius:10px;
+    box-shadow: 0 12px 28px rgba(0,0,0,0.35);
+    border-left:4px solid var(--gold);
+    min-width:250px;
+    max-width:320px;
+    font-size:13.5px;
+    animation: slideIn 0.3s ease;
+  }
+  .toast strong{ display:block; font-family:'Fraunces', serif; font-size:14.5px; margin-bottom:3px; }
+  @keyframes slideIn{ from{ opacity:0; transform:translateX(30px);} to{opacity:1; transform:translateX(0);} }
+
+  ::selection{ background: var(--gold); color:#fff; }
+</style>
+</head>
+<body>
+
+  <div class="brand">
+    <div class="eyebrow">Daily Routine · Two Boards, One Plan</div>
+    <h1>Day Board</h1>
+    <p>Keep your class schedule and your activities on separate pages of the same planner.</p>
+  </div>
+
+  <div class="planner">
+    <div class="spiral-holes" id="spiralHoles"></div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="academic" onclick="switchTab('academic')">
+        <span class="dot"></span>Current Studies
+      </button>
+      <button class="tab-btn" data-tab="activity" onclick="switchTab('activity')">
+        <span class="dot"></span>Extra-Curricular
+      </button>
+    </div>
+
+    <!-- ACADEMIC PANEL -->
+    <div class="panel active" data-panel="academic" id="panel-academic">
+      <div class="panel-head">
+        <h2>Today's Classes</h2>
+        <span class="count" id="count-academic">0 tasks</span>
+      </div>
+      <div class="task-list" id="list-academic"></div>
+
+      <form class="add-form" onsubmit="return handleSubmit(event, 'academic')">
+        <p class="add-form-title">Add a class or study block</p>
+        <div class="form-grid">
+          <div>
+            <label class="field-label">Time</label>
+            <input type="time" id="time-academic" required>
+          </div>
+          <div>
+            <label class="field-label">Subject / Task</label>
+            <input type="text" id="title-academic" placeholder="e.g. Physics — Chapter 4" required>
+          </div>
+          <div>
+            <label class="field-label">Notes (optional)</label>
+            <input type="text" id="notes-academic" placeholder="e.g. Bring lab record">
+          </div>
+        </div>
+        <div class="form-row-bottom">
+          <label class="reminder-toggle">
+            <input type="checkbox" id="reminder-academic" checked>
+            Alert me at this time
+          </label>
+          <button type="submit" class="submit-btn">Add to Study Board</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- ACTIVITY PANEL -->
+    <div class="panel" data-panel="activity" id="panel-activity">
+      <div class="panel-head">
+        <h2>Today's Activities</h2>
+        <span class="count" id="count-activity">0 tasks</span>
+      </div>
+      <div class="task-list" id="list-activity"></div>
+
+      <form class="add-form" onsubmit="return handleSubmit(event, 'activity')">
+        <p class="add-form-title">Add an activity or hobby block</p>
+        <div class="form-grid">
+          <div>
+            <label class="field-label">Time</label>
+            <input type="time" id="time-activity" required>
+          </div>
+          <div>
+            <label class="field-label">Activity</label>
+            <input type="text" id="title-activity" placeholder="e.g. Football practice" required>
+          </div>
+          <div>
+            <label class="field-label">Notes (optional)</label>
+            <input type="text" id="notes-activity" placeholder="e.g. Wear sports kit">
+          </div>
+        </div>
+        <div class="form-row-bottom">
+          <label class="reminder-toggle">
+            <input type="checkbox" id="reminder-activity" checked>
+            Alert me at this time
+          </label>
+          <button type="submit" class="submit-btn">Add to Activity Board</button>
+        </div>
+      </form>
+    </div>
+
+  </div>
+
+  <div id="toast-stack"></div>
+
+<script>
+  // ---------- In-memory state (no localStorage in this environment) ----------
+  const state = {
+    academic: [],
+    activity: []
+  };
+  let idCounter = 1;
+  const alertedToday = new Set(); // tracks "boardKey-taskId" already alerted, resets are per-session
+
+  // ---------- Spiral holes ----------
+  const holesContainer = document.getElementById('spiralHoles');
+  for (let i = 0; i < 14; i++) {
+    const s = document.createElement('span');
+    holesContainer.appendChild(s);
+  }
+
+  // ---------- Tabs ----------
+  function switchTab(tab){
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.dataset.panel === tab));
+  }
+
+  // ---------- Helpers ----------
+  function formatTime12(t){
+    if(!t) return '';
+    const [h, m] = t.split(':').map(Number);
+    const period = h >= 12 ? 'PM' : 'AM';
+    const hour12 = ((h % 12) || 12);
+    return `${hour12}:${String(m).padStart(2,'0')} ${period}`;
+  }
+
+  function escapeHtml(str){
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  // ---------- Add task ----------
+  function handleSubmit(event, board){
+    event.preventDefault();
+    const timeEl = document.getElementById(`time-${board}`);
+    const titleEl = document.getElementById(`title-${board}`);
+    const notesEl = document.getElementById(`notes-${board}`);
+    const reminderEl = document.getElementById(`reminder-${board}`);
+
+    const task = {
+      id: idCounter++,
+      time: timeEl.value,
+      title: titleEl.value.trim(),
+      notes: notesEl.value.trim(),
+      reminder: reminderEl.checked,
+      completed: false
+    };
+    if(!task.title || !task.time) return false;
+
+    state[board].push(task);
+    state[board].sort((a,b) => a.time.localeCompare(b.time));
+
+    titleEl.value = '';
+    notesEl.value = '';
+    timeEl.value = '';
+    titleEl.focus();
+
+    render(board);
+    return false;
+  }
+
+  // ---------- Render ----------
+  function render(board){
+    const list = document.getElementById(`list-${board}`);
+    const count = document.getElementById(`count-${board}`);
+    const tasks = state[board];
+
+    count.textContent = `${tasks.length} task${tasks.length === 1 ? '' : 's'}`;
+
+    if(tasks.length === 0){
+      list.innerHTML = `
+        <div class="empty-state">
+          <strong>Nothing on the board yet</strong>
+          Add your first ${board === 'academic' ? 'class' : 'activity'} below to start the day.
+        </div>`;
+      return;
+    }
+
+    list.innerHTML = tasks.map(t => `
+      <div class="task-card ${t.completed ? 'completed' : ''}" data-id="${t.id}">
+        <div class="check-wrap">
+          <input type="checkbox" ${t.completed ? 'checked' : ''} onchange="toggleComplete('${board}', ${t.id})">
+        </div>
+
+        <div class="task-body">
+          <div class="task-top">
+            <span class="task-time">${formatTime12(t.time)}</span>
+            <span class="task-title">${escapeHtml(t.title)}</span>
+            ${t.reminder ? '<span class="bell-flag" title="Reminder set">🔔</span>' : ''}
+          </div>
+          ${t.notes ? `<div class="task-notes">${escapeHtml(t.notes)}</div>` : ''}
+        </div>
+
+        <form class="edit-form" onsubmit="return saveEdit(event, '${board}', ${t.id})">
+          <input type="time" value="${t.time}" required>
+          <input type="text" value="${escapeHtml(t.title)}" required>
+          <input type="text" value="${escapeHtml(t.notes)}" placeholder="Notes">
+          <button type="submit" class="save-btn">Save</button>
+          <button type="button" class="cancel-btn" onclick="cancelEdit('${board}')">Cancel</button>
+        </form>
+
+        <div class="task-actions">
+          <button class="icon-btn" title="Edit" onclick="startEdit('${board}', ${t.id})">✎</button>
+          <button class="icon-btn delete" title="Delete" onclick="deleteTask('${board}', ${t.id})">✕</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // ---------- Actions ----------
+  function toggleComplete(board, id){
+    const task = state[board].find(t => t.id === id);
+    if(task) task.completed = !task.completed;
+    render(board);
+  }
+
+  function deleteTask(board, id){
+    state[board] = state[board].filter(t => t.id !== id);
+    render(board);
+  }
+
+  function startEdit(board, id){
+    render(board);
+    const card = document.querySelector(`#list-${board} .task-card[data-id="${id}"]`);
+    if(card) card.classList.add('editing');
+  }
+
+  function cancelEdit(board){
+    render(board);
+  }
+
+  function saveEdit(event, board, id){
+    event.preventDefault();
+    const inputs = event.target.querySelectorAll('input');
+    const task = state[board].find(t => t.id === id);
+    if(task){
+      task.time = inputs[0].value;
+      task.title = inputs[1].value.trim();
+      task.notes = inputs[2].value.trim();
+    }
+    state[board].sort((a,b) => a.time.localeCompare(b.time));
+    render(board);
+    return false;
+  }
+
+  // ---------- Reminder engine ----------
+  function showToast(board, task){
+    const stack = document.getElementById('toast-stack');
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.style.borderLeftColor = board === 'academic' ? '#D9A441' : '#3E8E7E';
+    toast.innerHTML = `<strong>${board === 'academic' ? '📘 Class time' : '🏃 Activity time'}</strong>${escapeHtml(task.title)} — ${formatTime12(task.time)}`;
+    stack.appendChild(toast);
+    setTimeout(() => {
+      toast.style.transition = 'opacity 0.4s ease';
+      toast.style.opacity = '0';
+      setTimeout(() => toast.remove(), 400);
+    }, 6000);
+  }
+
+  function checkReminders(){
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const current = `${hh}:${mm}`;
+
+    ['academic', 'activity'].forEach(board => {
+      state[board].forEach(task => {
+        const key = `${board}-${task.id}`;
+        if(task.reminder && !task.completed && task.time === current && !alertedToday.has(key)){
+          alertedToday.add(key);
+          showToast(board, task);
+        }
+      });
+    });
+  }
+  setInterval(checkReminders, 15000); // check every 15s so a match isn't missed
+
+  // ---------- Initial render ----------
+  render('academic');
+  render('activity');
+</script>
+</body>
+</html>
